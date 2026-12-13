@@ -1,0 +1,6 @@
+{
+  "name": "Badmosh",
+  "description": "AI Mood & Context-Based Indian & Global Food Discovery",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

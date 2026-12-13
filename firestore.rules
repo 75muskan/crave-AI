@@ -1,0 +1,114 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.userId.size() >= 1 &&
+             data.userId.size() <= 128 &&
+             data.displayName is string &&
+             data.displayName.size() >= 1 &&
+             data.displayName.size() <= 80 &&
+             data.email is string &&
+             data.email.size() >= 3 &&
+             data.email.size() <= 120 &&
+             data.dietaryFilter is string &&
+             data.dietaryFilter in ['BOTH', 'VEG', 'NON_VEG'] &&
+             data.languageCode is string &&
+             data.languageCode in ['HINGLISH', 'INDORI', 'RAJASTHANI', 'HINDI', 'ENGLISH'] &&
+             data.favoriteDishIds is list &&
+             data.favoriteDishIds.size() <= 60 &&
+             (data.favoriteDishIds.size() == 0 || data.favoriteDishIds[0] is string) &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidMoodOrder(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId.size() >= 1 &&
+             data.userId.size() <= 128 &&
+             data.dishId is string &&
+             data.dishId.size() >= 1 &&
+             data.dishId.size() <= 60 &&
+             data.dishName is string &&
+             data.dishName.size() >= 1 &&
+             data.dishName.size() <= 100 &&
+             (!('dishVariety' in data) || (data.dishVariety is string && data.dishVariety.size() <= 60)) &&
+             data.priceInr is int &&
+             data.priceInr >= 1 &&
+             data.priceInr <= 10000 &&
+             data.pureVeg is bool &&
+             data.moodTag is string &&
+             data.moodTag.size() >= 1 &&
+             data.moodTag.size() <= 60 &&
+             data.region is string &&
+             data.region.size() >= 1 &&
+             data.region.size() <= 60 &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'email', 'dietaryFilter', 'languageCode', 'favoriteDishIds', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'dietaryFilter', 'languageCode', 'favoriteDishIds', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'dietaryFilter', 'languageCode', 'favoriteDishIds', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /orders/{orderId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(orderId);
+        allow list: if isOwner(userId) && isValidId(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(orderId) &&
+                         incoming().keys().hasAll(['userId', 'dishId', 'dishName', 'priceInr', 'pureVeg', 'moodTag', 'region', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'dishId', 'dishName', 'dishVariety', 'priceInr', 'pureVeg', 'moodTag', 'region', 'createdAt']) &&
+                         isValidMoodOrder(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(orderId);
+      }
+    }
+  }
+}

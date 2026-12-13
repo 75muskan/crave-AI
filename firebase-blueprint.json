@@ -1,0 +1,121 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user preferences, favorite dishes, and identity metadata",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the signed-in user"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name from Google profile"
+        },
+        "email": {
+          "type": "string",
+          "description": "User Gmail address"
+        },
+        "dietaryFilter": {
+          "type": "string",
+          "enum": ["BOTH", "VEG", "NON_VEG"],
+          "description": "Active strict dietary preference"
+        },
+        "languageCode": {
+          "type": "string",
+          "enum": ["HINGLISH", "INDORI", "RAJASTHANI", "HINDI", "ENGLISH"],
+          "description": "Selected UI and AI flavor language"
+        },
+        "favoriteDishIds": {
+          "type": "array",
+          "description": "Bounded list of saved dish IDs (max 60)"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of profile creation (FieldValue.serverTimestamp())"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last profile update (FieldValue.serverTimestamp())"
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "email",
+        "dietaryFilter",
+        "languageCode",
+        "favoriteDishIds",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MoodOrder": {
+      "title": "MoodOrder",
+      "description": "A dish selected or ordered by the user along with mood context",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner"
+        },
+        "dishId": {
+          "type": "string",
+          "description": "Catalog dish ID"
+        },
+        "dishName": {
+          "type": "string",
+          "description": "Name of the dish"
+        },
+        "dishVariety": {
+          "type": "string",
+          "description": "Optional selected variety (e.g., Mysore Masala Dosa)"
+        },
+        "priceInr": {
+          "type": "integer",
+          "description": "Price in INR"
+        },
+        "pureVeg": {
+          "type": "boolean",
+          "description": "True if 100% vegetarian, false if Non-Veg/Egg"
+        },
+        "moodTag": {
+          "type": "string",
+          "description": "Mood or context tag associated with the order"
+        },
+        "region": {
+          "type": "string",
+          "description": "State or international cuisine origin"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of order creation (FieldValue.serverTimestamp())"
+        }
+      },
+      "required": [
+        "userId",
+        "dishId",
+        "dishName",
+        "priceInr",
+        "pureVeg",
+        "moodTag",
+        "region",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile, dietary preference, language preference, and saved favorites"
+    },
+    "/users/{userId}/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/MoodOrder" },
+      "description": "Past mood-matched and selected dish orders per user"
+    }
+  }
+}
